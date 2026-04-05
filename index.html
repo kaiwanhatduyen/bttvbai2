@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luyện Dịch Việt - Nhật</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --bg: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        h1 { text-align: center; color: var(--primary); margin-bottom: 30px; }
+        
+        .instruction {
+            background: #e1f5fe;
+            padding: 15px;
+            border-left: 5px solid #03a9f4;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }
+
+        .exercise-item {
+            margin-bottom: 25px;
+            padding: 15px;
+            border-bottom: 1px dashed #ddd;
+        }
+
+        .vi-text {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #333;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .feedback {
+            margin-top: 10px;
+            font-size: 0.95rem;
+            display: none;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .correct { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .incorrect { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+
+        .btn-check {
+            background: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-check:hover { opacity: 0.9; }
+
+        .controls {
+            margin-top: 40px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .btn-action {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .btn-all { background: var(--success); color: white; }
+        .btn-reset { background: #95a5a6; color: white; }
+        .btn-action:active { transform: scale(0.95); }
+
+        .answer-key { color: var(--success); font-weight: bold; margin-top: 5px; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📝 練習：ベトナム語 ⇒ 日本語</h1>
+    
+    <div class="instruction">
+        <strong>Hướng dẫn:</strong> Nhập câu dịch tiếng Nhật vào ô trống. Bạn có thể nhấn nút "Kiểm tra" cho từng câu hoặc "Nộp bài" để xem toàn bộ đáp án.
+    </div>
+
+    <div id="quiz-container">
+        </div>
+
+    <div class="controls">
+        <button class="btn-action btn-reset" onclick="resetQuiz()">Làm lại</button>
+        <button class="btn-action btn-all" onclick="checkAll()">Nộp bài (Check tất cả)</button>
+    </div>
+</div>
+
+<script>
+    const data = [
+        { vi: "Hãy để rau ráo nước", ja: "野菜は水気を切ってください。" },
+        { vi: "Hãy ninh ở lửa nhỏ", ja: "弱火で煮てください。" },
+        { vi: "Tôi sẽ ướp thịt trước", ja: "先に肉に下味をつけておきます。" },
+        { vi: "Hãy hớt bọt của súp", ja: "スープの灰汁を取ってください。" },
+        { vi: "Hãy trình bày món ăn đẹp", ja: "きれいに盛り付けましょう。" },
+        { vi: "Anh nấu ăn nhanh gọn thật", ja: "手際がいいですね。" },
+        { vi: "Hãy giảm muối lại", ja: "塩分は控えめにしたほうがいいです。" },
+        { vi: "Bí quyết của món này là gì?", ja: "この料理のこつは何ですか。" },
+        { vi: "Tôi muốn ăn món chuẩn gốc", ja: "本場の料理を味わいたいです。" },
+        { vi: "Hãy để nguội bớt rồi hãy cắt", ja: "粗熱を取ってから切ってください。" }
+    ];
+
+    const container = document.getElementById('quiz-container');
+
+    // Tạo giao diện câu hỏi
+    data.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'exercise-item';
+        div.innerHTML = `
+            <span class="vi-text">${index + 1}. ${item.vi}</span>
+            <div class="input-group">
+                <input type="text" id="input-${index}" placeholder="Nhập tiếng Nhật..." autocomplete="off">
+                <button class="btn-check" onclick="checkOne(${index})">Check</button>
+            </div>
+            <div class="feedback" id="feedback-${index}"></div>
+        `;
+        container.appendChild(div);
+    });
+
+    function checkOne(index) {
+        const userAns = document.getElementById(`input-${index}`).value.trim();
+        const feedback = document.getElementById(`feedback-${index}`);
+        const target = data[index].ja;
+
+        feedback.style.display = 'block';
+        
+        if (userAns === target) {
+            feedback.innerHTML = `✅ <strong>Chính xác!</strong>`;
+            feedback.className = 'feedback correct';
+        } else {
+            feedback.innerHTML = `
+                ❌ <strong>Chưa khớp hoàn toàn.</strong><br>
+                <span class="answer-key">Đáp án: ${target}</span>
+            `;
+            feedback.className = 'feedback incorrect';
+        }
+    }
+
+    function checkAll() {
+        data.forEach((_, index) => checkOne(index));
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function resetQuiz() {
+        data.forEach((_, index) => {
+            document.getElementById(`input-${index}`).value = '';
+            const fb = document.getElementById(`feedback-${index}`);
+            fb.style.display = 'none';
+            fb.className = 'feedback';
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
